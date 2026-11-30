@@ -244,8 +244,8 @@ canvas{display:block;margin:6px auto;background:#12162a;border-radius:14px;touch
 <script>
 /*CORE-START*/
 var __MR=Math.random;Math.random=(function(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};})(20261123);
-var TURN_READY=2200,TURN_MS=35000,TURN_CAP=24,COLS=5,ROWS=12,START=[ROWS-1,2],RUN_MS=120000,SET_MS=5000,STUN_MS=1500,PT_ANSWER=2,PT_GAMBLE=1,PT_TRAP=1,PT_FINISH=5,MAX_PASS=3,OFFER_MS=12000,BOUNCE_MS=10000,XINTRO=7000,READY_MS=7000,ROUNDEND_MS=6000;
-var DIRS={l:[-1,-1],u:[-1,0],r:[-1,1]},DORDER=['l','u','r'];
+var TURN_READY=2200,TURN_MS=35000,TURN_CAP=30,COLS=5,ROWS=10,START=[ROWS-1,2],RUN_MS=120000,SET_MS=5000,STUN_MS=1500,PT_ANSWER=2,PT_GAMBLE=1,PT_TRAP=1,PT_FINISH=5,MAX_PASS=3,OFFER_MS=12000,BOUNCE_MS=10000,XINTRO=7000,READY_MS=7000,ROUNDEND_MS=6000;
+var DIRS={l4:[-1,-4],l3:[-1,-3],l2:[-1,-2],l:[-1,-1],u:[-1,0],r:[-1,1],r2:[-1,2],r3:[-1,3],r4:[-1,4]},DORDER=['l4','l3','l2','l','u','r','r2','r3','r4'];
 function rnd(n){return Math.floor(Math.random()*n);}
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function mcFrom(opts){var correct=opts[0],o=shuffle(opts.slice());return {o:o,ans:o.indexOf(correct)};}
@@ -1849,7 +1849,12 @@ function resolveX(bE,bO,cE,cO){
   return {dE:dE,dO:dO,eCaught:eCaught,oCaught:oCaught,collided:collided,zone:zone,
     finalE:(eCaught||collided)?CENTER:bE.s, finalO:(oCaught||collided)?CENTER:bO.s};
 }
-function candidates(pos,walls){var out=[];walls=walls||[];DORDER.forEach(function(d){var r=pos[0]+DIRS[d][0],c=pos[1]+DIRS[d][1];if(r>=0&&c>=0&&c<COLS&&walls.indexOf(r+','+c)<0)out.push(d);});return out;}
+// always exactly 3 choices: the 3 open squares in the next row closest to the runner (rows never have more than 2 walls)
+function candidates(pos,walls){walls=walls||[];var r=pos[0]-1;if(r<0)return [];var open=[];
+  for(var c=0;c<COLS;c++)if(walls.indexOf(r+','+c)<0)open.push(c);
+  open.sort(function(a,b){var da=Math.abs(a-pos[1]),db=Math.abs(b-pos[1]);return da-db||Math.abs(a-2)-Math.abs(b-2);});
+  var pick=open.slice(0,3).sort(function(a,b){return a-b;}),inv={};for(var d in DIRS)inv[DIRS[d][1]]=d;
+  return pick.map(function(c){return inv[c-pos[1]];});}
 // maze: rows 1..ROWS-2 get 0-2 wall blocks, never adjacent, so every cell always has at least one open way forward
 function makeWalls(){var w=[];for(var r=1;r<=ROWS-2;r++){var n=rnd(3),cols=shuffle([0,1,2,3,4]),got=[];
   cols.forEach(function(c){if(got.length>=n)return;if(got.some(function(g){return Math.abs(g-c)<2;}))return;got.push(c);});got.forEach(function(c){w.push(r+','+c);});}return w;}
@@ -2325,7 +2330,7 @@ var SFX={
 };
 function sfx(k){if(!SND_ON||!SFX[k])return;var a=acx();if(!a)return;try{SFX[k](a,a.currentTime+0.02);}catch(e){}}
 function flash(col){var f=$('#flash');f.style.background=col;f.classList.add('on');setTimeout(function(){f.classList.remove('on');},60);try{navigator.vibrate&&navigator.vibrate(150);}catch(e){}}
-var ARROW={l:'↖️',u:'⬆️',r:'↗️'},DNAME={l:'أعلى اليسار',u:'للأمام',r:'أعلى اليمين'};
+var ARROW={l4:'⇖',l3:'⇖',l2:'⇖',l:'↖️',u:'⬆️',r:'↗️',r2:'⇗',r3:'⇗',r4:'⇗'},DNAME={l4:'أعلى اليسار',l3:'أعلى اليسار',l2:'أعلى اليسار',l:'أعلى اليسار',u:'للأمام',r:'أعلى اليمين',r2:'أعلى اليمين',r3:'أعلى اليمين',r4:'أعلى اليمين'};
 
 var TIPS=lsGet('bel_tips',{}),TIPS_ON=lsGet('bel_tips_on',true);
 $('#hname').value=lsGet('bel_name','');
@@ -2720,7 +2725,7 @@ function updateRun(role){
     if(s.qRes!=null){var bs=document.querySelectorAll('#qbox .opts button');Array.prototype.forEach.call(bs,function(x,i){x.disabled=true;x.className=i===s.q.ans?'ok':'';});}
     var canGo=s.trapsSet&&!stun;
     paint('rb',{pos:R.pos,cands:stun?null:s.cands,safe:s.safe,go:canGo,stun:stun});heroMood('rb',stun?'':s.qRes===true?'happy':s.trapsSet?'worried':'');
-    Array.prototype.forEach.call(document.querySelectorAll('#pad button'),function(b){var d=b.dataset.d;b.disabled=!canGo||s.cands.indexOf(d)<0;b.className=s.safe===d?'safe':'';});
+    Array.prototype.forEach.call(document.querySelectorAll('#pad button'),function(b,i){var d=s.cands[i]||'';b.dataset.d=d;if(b.textContent!==(ARROW[d]||''))b.textContent=ARROW[d]||'';b.disabled=!canGo||s.cands.indexOf(d)<0;b.className=s.safe===d?'safe':'';});
     var t;
     if(stun){var tk=TRAPS[R.ev&&R.ev.kind]||TRAPS.spring;t=tk.e+' '+tk.n+'! '+tk.d+'...';}
     else if(!s.trapsSet)t='🪤 العدو يضع الفخاخ الآن... حُلّ التحدي بسرعة';
