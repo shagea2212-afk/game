@@ -212,7 +212,7 @@ canvas{display:block;margin:6px auto;background:#12162a;border-radius:14px;touch
     • كرر ذلك في كل خطوة يخطوها خصمك.<br>
     • 👀 ترى سؤال خصمك على شاشتك أيضاً. وإن راهنك بسؤاله: أجب صح = <b>+2</b> لك، أو اقلب الرهان عليه إن ظننت أنه هارب.<br><br>
     <b style="color:var(--gold)">⭐ النقاط:</b><br>
-    • إجابة صحيحة وتقدّم = <b>+2</b> &nbsp;• تخمين صحيح = <b>+1</b><br>
+    • إجابة صحيحة وتقدّم = <b>+2</b> &nbsp;• تخمين صحيح = <b>+2</b><br>
     • الوصول إلى خط النهاية 🏁 = <b>+5</b><br>
     • وقوع العدّاء في فخ = <b>−1</b> له و<b>+1</b> لواضع الفخ<br>
     • عجلة الحظ: جائزة صغيرة حسب مكان وقوف الكرة (+1 لك، −1 لخصمك، تنزيله درجة، أو 👑 الاثنتان)<br>
@@ -244,7 +244,7 @@ canvas{display:block;margin:6px auto;background:#12162a;border-radius:14px;touch
 <script>
 /*CORE-START*/
 var __MR=Math.random;Math.random=(function(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};})(20261123);
-var TURN_READY=2200,TURN_MS=35000,TURN_CAP=30,COLS=5,ROWS=10,START=[ROWS-1,2],RUN_MS=120000,SET_MS=5000,STUN_MS=1500,PT_ANSWER=2,PT_GAMBLE=1,PT_TRAP=1,PT_FINISH=5,MAX_PASS=3,OFFER_MS=12000,BOUNCE_MS=10000,XINTRO=7000,READY_MS=7000,ROUNDEND_MS=6000;
+var TURN_READY=2200,TURN_MS=35000,TURN_CAP=30,COLS=5,ROWS=10,START=[ROWS-1,2],RUN_MS=120000,SET_MS=5000,STUN_MS=1500,PT_ANSWER=2,PT_GAMBLE=2,PT_TRAP=1,PT_FINISH=5,MAX_PASS=3,OFFER_MS=12000,BOUNCE_MS=10000,XINTRO=7000,READY_MS=7000,ROUNDEND_MS=6000;
 var DIRS={l4:[-1,-4],l3:[-1,-3],l2:[-1,-2],l:[-1,-1],u:[-1,0],r:[-1,1],r2:[-1,2],r3:[-1,3],r4:[-1,4]},DORDER=['l4','l3','l2','l','u','r','r2','r3','r4'];
 function rnd(n){return Math.floor(Math.random()*n);}
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t;}return a;}
@@ -1817,10 +1817,10 @@ function balPick(lang,t,cat){
   var G=lang==='ar'?(t===2?MID_GENS[cat]:t===3?GENS[cat]:null):null;
   if(G&&(!gl.length||rnd(6)===0)){for(var k=0;k<40;k++){var c=G[rnd(G.length)]();if(!c)continue;var u=c[2].filter(function(x,j,a){return a.indexOf(x)===j;});if(u.length!==4)continue;var key=qKey(c);if(SEEN[key])continue;SEEN[key]=1;return {c:c[0],t:c[1],o:c[2],e:c[3]?1:0,k:key};}}
   if(!gl.length)return null;var grp=groups[gl[rnd(gl.length)]],b=grp[rnd(grp.length)];SEEN[b.k]=1;return b;}
-function makeBalQ(id,lv,lang){
-  lang=lang==='en'?'en':'ar';var CS=BAL_CATS[lang],cat=null;
+function makeBalQ(id,lv,lang,force){
+  lang=lang==='en'?'en':'ar';var CS=BAL_CATS[lang],cat=force?force.cat:null;
   for(var g=0;g<20&&!cat;g++){if(!BCATQ[lang].length){for(var t2=0;t2<100;t2++){BCATQ[lang]=shuffle(CS.slice());var ok=BCATQ[lang][0]!==BLAST[lang];for(var j=1;j<BCATQ[lang].length;j++)if(BCATQ[lang][j]===BCATQ[lang][j-1])ok=false;if(ok)break;}}cat=BCATQ[lang].shift();}
-  BLAST[lang]=cat;var t=balTier(lv),order=t===1?[1,2,3]:t===2?[2,1,3]:[3,2,1],b=null,tier=t;
+  BLAST[lang]=cat;var t=force?force.tier:balTier(lv),order=t===1?[1,2,3]:t===2?[2,1,3]:[3,2,1],b=null,tier=t;
   for(var i=0;i<3&&!b;i++){b=balPick(lang,order[i],cat);if(b)tier=order[i];}
   if(!b){var PP=balPools(lang);[1,2,3].forEach(function(k){PP[k].forEach(function(x){if(x.c===cat)delete SEEN[x.k];});});for(i=0;i<3&&!b;i++){b=balPick(lang,order[i],cat);if(b)tier=order[i];}}
   if(!b){var P2=balPools(lang)[2];b=P2[rnd(P2.length)];tier=2;}
@@ -1862,7 +1862,11 @@ function openPos(pos,walls){if(!walls||walls.indexOf(pos[0]+','+pos[1])<0)return
   if(a>=0&&walls.indexOf(pos[0]+','+a)<0)return [pos[0],a];if(b<COLS&&walls.indexOf(pos[0]+','+b)<0)return [pos[0],b];}return pos;}
 function Server(hostPid){this.hostPid=hostPid;this.conns=[];this.used={};this.qid=0;this.sid=0;this.S={phase:'lobby',players:[],size:1,format:'pair',mode:'team',pack:'bal',turns:true};var self=this;this.iv=setInterval(function(){self.tick();},150);}
 Server.prototype.now=function(){return Date.now();};
-Server.prototype.mkQ=function(pid){var p=this.S.pack;if(p==='bal'||this.S.lang==='en'){this.lv=this.lv||{};return makeBalQ(++this.qid,this.lv[pid]==null?2:this.lv[pid],this.S.lang);}return p==='easy'?makeEasyQ(++this.qid):p==='main'?makeQ(this.used,++this.qid):makeMidQ(++this.qid);};
+Server.prototype.mkQ=function(pid){var p=this.S.pack;if(p==='bal'||this.S.lang==='en'){
+    // fairness: every player's k-th question has the same difficulty and category
+    this.sched=this.sched||[];this.qn=this.qn||{};var k=this.qn[pid]=(this.qn[pid]||0)+1,lang=this.S.lang==='en'?'en':'ar';
+    while(this.sched.length<k){var cs=shuffle(BAL_CATS[lang].slice());for(var i=0;i<cs.length;i++)this.sched.push({cat:cs[i],tier:balTier(2)});}
+    return makeBalQ(++this.qid,2,lang,this.sched[k-1]);}return p==='easy'?makeEasyQ(++this.qid):p==='main'?makeQ(this.used,++this.qid):makeMidQ(++this.qid);};
 Server.prototype.connect=function(c){this.conns.push({c:c,pid:null});};
 Server.prototype.entry=function(c){for(var i=0;i<this.conns.length;i++)if(this.conns[i].c===c)return this.conns[i];return null;};
 Server.prototype.player=function(pid){var ps=this.S.players;for(var i=0;i<ps.length;i++)if(ps[i].id===pid)return ps[i];return null;};
@@ -1915,7 +1919,7 @@ Server.prototype.handle=function(c,m){
   }
   if(D.phase!=='run')return;var R=D.R,st=R.step;if(!st)return;
   if(m.t==='pass'){
-    if(me.id!==R.mover||st.qRes!=null||st.passed||R.passes>=MAX_PASS||m.sid!==st.id||(O&&O.state!=='done'))return;
+    if(me.id!==R.mover||st.qRes!=null||st.passed||R.passes>=MAX_PASS||m.sid!==st.id||(O&&O.state!=='done')||st.q.tier===3)return;
     D.offer={id:++this.sid,q:st.q,from:R.mover,to:R.setter,state:'pending',until:n+OFFER_MS,locked:{}};
     st.passed=true;R.passes++;R.stats.passes=(R.stats.passes||0)+1;st.q=this.mkQ(R.mover);this.push();return;
   }
@@ -1947,7 +1951,7 @@ Server.prototype.handle=function(c,m){
     if(st.traps.indexOf(m.d)>=0){
       var kind=(st.tt&&st.tt[m.d])||'spring',stn=trapStun(kind);
       R.stats.traps++;R.streak=0;R.ev={t:'trap',id:++this.sid,at:np,d:m.d,pts:-PT_TRAP,from:st.pos,traps:st.traps,tt:st.tt,kind:kind};R.stunUntil=n+stn;
-      this.addPts(D,R.mover,-PT_TRAP);this.addPts(D,st.owner[m.d]||R.setter,PT_TRAP);
+      if(st.qRes!==true)this.addPts(D,R.mover,-PT_TRAP);this.addPts(D,st.owner[m.d]||R.setter,PT_TRAP);
       R.pos=trapLand(kind,R.pos,R.walls);
       if(D.turns){this.endTurn(D,stn);return;}
       this.newStep(D,n+stn);return;
@@ -1960,7 +1964,7 @@ Server.prototype.handle=function(c,m){
     this.newStep(D,n);return;
   }
 };
-Server.prototype.startMatch=function(){
+Server.prototype.startMatch=function(){this.sched=[];this.qn={};
   var S=this.S;S.pts={};S.players.forEach(function(p){S.pts[p.id]=0;});S.history=[];
   S.ffa=S.mode==='ffa';S.snatch={};
   if(S.ffa&&S.players.length>=3){var ids0=S.players.map(function(p){return p.id;});S.all=ids0;S.A=ids0;S.B=[];S.size=ids0.length;S.team=true;S.arena=true;
@@ -2010,7 +2014,6 @@ var TKINDS=['spring','spring','spring','pit','pit','pit','net','net','ice','ice'
 function trapKinds(ds){var t={};ds.forEach(function(d){t[d]=TKINDS[rnd(TKINDS.length)];});return t;}
 function trapLand(kind,pos,walls){var to;
   if(kind==='net')return pos.slice();
-  if(kind==='mine')to=[Math.min(ROWS-1,pos[0]+2),pos[1]];
   else if(kind==='ice'){var c=pos[1]+(rnd(2)?1:-1);if(c<0||c>=COLS)c=pos[1]*2-c;to=[Math.min(ROWS-1,pos[0]+1),c];}
   else to=[Math.min(ROWS-1,pos[0]+1),pos[1]];
   return openPos(to,walls);}
@@ -2231,7 +2234,7 @@ var I18N={
 "اختر فريقك. يمكن أن تكون الفرق غير متساوية (مثل 1 ضد 2).":"Choose your team. Teams can be uneven (e.g. 1 v 2).","(أنت)":"(you)","🔴 الأحمر":"🔴 Red","🔵 الأزرق":"🔵 Blue","انضم للأحمر":"Join Red","انضم للأزرق":"Join Blue",
 "هاتفك يدير المباراة: أبقِ الصفحة مفتوحة والشاشة مضاءة.":"Your phone runs the match: keep this page open and the screen on.","بانتظار المضيف لبدء المباراة...":"Waiting for the host to start...",
 "🟢 سهل":"🟢 Easy","🟡 متوسط":"🟡 Medium","🔴 صعب":"🔴 Hard","🏁 وصل!":"🏁 Finished!","🏁 باقي صف واحد":"🏁 1 row left","🏁 باقي صفّان":"🏁 2 rows left","🏁 باقي":"🏁","صفاً":"rows left",
-"نابض":"Spring","يركلك صفاً إلى الخلف":"kicks you back one row","حفرة":"Pit","تسقط فيها وتخرج صفاً إلى الخلف":"you fall in and come out one row back","شبكة":"Net","تعلق مكانك وتتأخر طويلاً":"you are stuck in place for longer","جليد":"Ice","تنزلق إلى الخلف وإلى الجانب":"you slide back and sideways","لغم":"Mine","ينفجر ويقذفك صفّين إلى الخلف!":"explodes and throws you two rows back!",
+"نابض":"Spring","يركلك صفاً إلى الخلف":"kicks you back one row","حفرة":"Pit","تسقط فيها وتخرج صفاً إلى الخلف":"you fall in and come out one row back","شبكة":"Net","تعلق مكانك وتتأخر طويلاً":"you are stuck in place for longer","جليد":"Ice","تنزلق إلى الخلف وإلى الجانب":"you slide back and sideways","لغم":"Mine","ينفجر ويقذفك صفاً إلى الخلف!":"explodes and blasts you one row back!",
 "• تقدّمك":"• Your progress","🔁 دورك الآن! خطوة واحدة 🏃":"🔁 Your turn! One step 🏃","🪤 دور":"🪤 Turn:","— انصبوا الفخاخ":"— set your traps","— ازرع فخاخك":"— plant your traps",
 "تقدّمك محفوظ من دورك السابق — أجب وتقدّم ثم ينتقل الدور":"Your progress is saved from last turn — answer, move, then the turn passes","بعد خطوته يعود الدور إليك من حيث وقفت":"After their step, the turn returns to you where you left off",
 "سيظهر لك سؤال 🧠 وأمامك 3 مربعات.":"A question 🧠 will appear, with 3 squares ahead of you.","أجب صح ← يُضاء المربع الآمن بالأخضر ✅ ← اضغطه =":"Answer correctly → the safe square glows green ✅ → tap it =","أو خمّن واضغط مربعاً 🎲: صح =":"Or guess and tap a square 🎲: safe =","، فخ =":", trap =","وتتراجع خطوة 💥.":"and you are knocked back 💥.","3 تخمينات صحيحة متتالية =":"3 lucky guesses in a row =",". والوصول 🏁 =":". Reaching 🏁 =",
@@ -2265,7 +2268,7 @@ var I18N={
 "🗓️ تحدّي اليوم #":"🗓️ Daily Challenge #","تحدّي اليوم #":"Daily Challenge #","اللوحة والفخاخ والأسئلة نفسها لكل الناس اليوم":"Same board, traps and questions for everyone today","🗓️ كيف تلعب تحدّي اليوم؟":"🗓️ How does the Daily Challenge work?",
 "🏃 أوصل بطلك إلى خط النهاية 🏁. أمامه في كل خطوة حتى 3 مربعات،":"🏃 Get your hero to the finish 🏁. Each step has up to 3 squares ahead,","واحد فقط آمن":"only one is safe","والباقي فخاخ 🪤.":"and the rest are traps 🪤.","🧠 أجب عن السؤال إجابةً صحيحة فيضيء لك المربع الآمن ✅ ←":"🧠 Answer correctly and the safe square lights up ✅ →","🎲 أو جازف واضغط مربعاً مباشرة: إن نجوت ←":"🎲 Or gamble and tap a square: if you survive →",
 "💥 الفخ يركلك صفاً للخلف ويأخذ قلباً ❤️. معك 3 قلوب فقط. 🍀 ثلاث مجازفات ناجحة متتالية =":"💥 A trap knocks you back and costs a heart ❤️. You only have 3 hearts. 🍀 Three lucky guesses in a row =","⏱ لكل سؤال 25 ثانية. الفخاخ لا تتغير اليوم، فتذكّر أماكنها إن انكشفت لك.":"⏱ 25 seconds per question. Traps stay put all day, so remember them once revealed.",
-"متابعة":"Continue","ابدأ التحدي":"Start the challenge","• السؤال":"• Question","✅ أحسنت! اضغط المربع":"✅ Well done! Tap the","الأخضر":"green square","❌ إجابة خاطئة — لم يبق إلا أن":"❌ Wrong answer — now you have to","تجازف":"gamble","🧠 أجب لتكشف الطريق الآمن، أو جازف الآن 🎲":"🧠 Answer to reveal the safe way, or gamble now 🎲","وخسرت قلباً":"and you lost a heart","👣 نجوت!":"👣 Safe!",
+"(لا رهان على سؤال صعب)":"(no betting on hard questions)","لا رهان على سؤال صعب":"no betting on hard questions","متابعة":"Continue","ابدأ التحدي":"Start the challenge","• السؤال":"• Question","✅ أحسنت! اضغط المربع":"✅ Well done! Tap the","الأخضر":"green square","❌ إجابة خاطئة — لم يبق إلا أن":"❌ Wrong answer — now you have to","تجازف":"gamble","🧠 أجب لتكشف الطريق الآمن، أو جازف الآن 🎲":"🧠 Answer to reveal the safe way, or gamble now 🎲","وخسرت قلباً":"and you lost a heart","👣 نجوت!":"👣 Safe!",
 "خلف خطوط العدو 🏃 تحدّي اليوم #":"Behind Enemy Lines 🏃 Daily Challenge #","🏁 وصلت":"🏁 Made it","💀 سقطت":"💀 Fell","وصلت خلف خطوط العدو!":"You made it behind enemy lines!","سقطت في الفخاخ هذه المرة":"The traps got you this time","الوقت":"Time","لعبت":"Played","فوز":"Wins","🔥 السلسلة":"🔥 Streak","أطول سلسلة":"Best streak","📤 شارك نتيجتك":"📤 Share your result","التحدي القادم بعد":"Next challenge in","✅ نُسخت النتيجة — الصقها لأصدقائك":"✅ Result copied — paste it to your friends","انسخ النتيجة:":"Copy the result:",
 "🎉 شارك المربعات الملونة وتحدَّ أصدقاءك على اللوحة نفسها":"🎉 Share your coloured squares and challenge friends on the same board","غداً لوحة جديدة وفخاخ جديدة 🪤":"Tomorrow: a new board and new traps 🪤","أنهيته":"done","انتهى":"over","لوحة واحدة وفخاخ واحدة لكل الناس اليوم — محاولة واحدة فقط، ثم شارك نتيجتك":"One board and one set of traps for everyone today — one attempt only, then share your result","• 🔥 سلسلتك":"• 🔥 Your streak",
 "محايدة: لا شيء":"Neutral: nothing","⭐ +1 نقطة لك":"⭐ +1 point for you","✂️ −1 نقطة من خصمك":"✂️ −1 point from your rival","⬇️ تنزيل خصمك درجة":"⬇️ Push your rival down a row","👑 +1 لك و−1 لخصمك":"👑 +1 for you, −1 for your rival","خروج: −1 نقطة لك":"Out: −1 point for you","لم تعبر (0)":"Didn’t cross (0)","اصطدام (0)":"Collision (0)","المباراة جارية بالفعل":"The match has already started","الغرفة ممتلئة (12 لاعباً كحد أقصى)":"The room is full (12 players max)",
@@ -2527,7 +2530,7 @@ var TRAPS={
  pit:{n:'حفرة',e:'🕳️',d:'تسقط فيها وتخرج صفاً إلى الخلف',svg:'<svg viewBox="0 0 40 40"><ellipse cx="20" cy="23" rx="16" ry="10" fill="#6b4a2b"/><ellipse cx="20" cy="23" rx="12.5" ry="7.5" fill="#05060a"/><ellipse cx="20" cy="25" rx="8" ry="4" fill="#000"/><path d="M8 18 q3 -4 6 -1 M27 16 q4 -2 6 2" stroke="#8d6a45" stroke-width="2" fill="none"/></svg>'},
  net:{n:'شبكة',e:'🕸️',d:'تعلق مكانك وتتأخر طويلاً',svg:'<svg viewBox="0 0 40 40"><g stroke="#e8d6a8" stroke-width="1.8" fill="none"><path d="M6 8 L34 32 M14 6 L36 26 M4 16 L26 36 M34 8 L6 32 M26 4 L4 26 M36 16 L14 36"/><rect x="5" y="5" width="30" height="30" rx="6" stroke="#b89a5a" stroke-width="2.4"/></g><g fill="#b89a5a"><circle cx="20" cy="20" r="2"/><circle cx="12" cy="13" r="1.6"/><circle cx="28" cy="13" r="1.6"/><circle cx="12" cy="27" r="1.6"/><circle cx="28" cy="27" r="1.6"/></g></svg>'},
  ice:{n:'جليد',e:'🧊',d:'تنزلق إلى الخلف وإلى الجانب',svg:'<svg viewBox="0 0 40 40"><path d="M20 3 L34 12 L34 28 L20 37 L6 28 L6 12 Z" fill="#7fd6ff" stroke="#e6f8ff" stroke-width="2"/><path d="M20 3 L20 37 M6 12 L34 28 M34 12 L6 28" stroke="#ffffff99" stroke-width="1.4"/><path d="M12 15 l5 3 -2 5" stroke="#fff" stroke-width="1.6" fill="none"/></svg>'},
- mine:{n:'لغم',e:'💣',d:'ينفجر ويقذفك صفّين إلى الخلف!',svg:'<svg viewBox="0 0 40 40"><g stroke="#8a90a3" stroke-width="3" stroke-linecap="round"><path d="M20 4 v6 M20 30 v6 M4 20 h6 M30 20 h6 M9 9 l4 4 M27 27 l4 4 M31 9 l-4 4 M9 31 l4 -4"/></g><circle cx="20" cy="20" r="11" fill="#454a5a" stroke="#ff9f1c" stroke-width="2"/><circle class="blink" cx="20" cy="20" r="3.6" fill="#ff3040"/><circle cx="16" cy="16" r="2" fill="#ffffff55"/></svg>'}
+ mine:{n:'لغم',e:'💣',d:'ينفجر ويقذفك صفاً إلى الخلف!',svg:'<svg viewBox="0 0 40 40"><g stroke="#8a90a3" stroke-width="3" stroke-linecap="round"><path d="M20 4 v6 M20 30 v6 M4 20 h6 M30 20 h6 M9 9 l4 4 M27 27 l4 4 M31 9 l-4 4 M9 31 l4 -4"/></g><circle cx="20" cy="20" r="11" fill="#454a5a" stroke="#ff9f1c" stroke-width="2"/><circle class="blink" cx="20" cy="20" r="3.6" fill="#ff3040"/><circle cx="16" cy="16" r="2" fill="#ffffff55"/></svg>'}
 };
 var TRAP_ANY='<svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="13" fill="#3a1820" stroke="#ff4757" stroke-width="2.4" stroke-dasharray="4 3"/><text x="20" y="27" font-size="18" text-anchor="middle" fill="#ff4757" font-weight="900">?</text></svg>';
 function trapIcon(k){return '<span class="ti">'+(TRAPS[k]?TRAPS[k].svg:TRAP_ANY)+'</span>';}
@@ -2570,7 +2573,7 @@ function buildReady(role){
       '<div class="win" id="cd">2</div>'+boardHtml('rb')+'</div>';
     paint('rb',{pos:R.pos});return;}
   var steps=role==='m'?
-   '<b>1.</b> سيظهر لك سؤال 🧠 وأمامك 3 مربعات.<br><b>2.</b> أجب صح ← يُضاء المربع الآمن بالأخضر ✅ ← اضغطه = <b>+2</b>.<br><b>3.</b> أو خمّن واضغط مربعاً 🎲: صح = <b>+1</b>، فخ = <b>−1</b> وتتراجع خطوة 💥.<br><b>4.</b> 3 تخمينات صحيحة متتالية = <b>عجلة الحظ 🎡</b>. والوصول 🏁 = <b>+5</b>.'
+   '<b>1.</b> سيظهر لك سؤال 🧠 وأمامك 3 مربعات.<br><b>2.</b> أجب صح ← يُضاء المربع الآمن بالأخضر ✅ ← اضغطه = <b>+2</b>.<br><b>3.</b> أو خمّن واضغط مربعاً 🎲: صح = <b>+2</b>، فخ = <b>−1</b> وتتراجع خطوة 💥.<br><b>4.</b> 3 تخمينات صحيحة متتالية = <b>عجلة الحظ 🎡</b>. والوصول 🏁 = <b>+5</b>.'
   :V.arena?'<b>1.</b> '+esc(nm(V.R.mover))+' يجري الآن، وأنتم جميعاً ضده 🏃.<br><b>2.</b> في كل خطوة يضع لاعبان منكم <b>فخاً واحداً لكلٍّ منهما</b> 👆 — لا تكرر مربع زميلك.<br><b>3.</b> كل مرة يقع في فخّك = <b>+1</b> لك.<br><b>4.</b> وإن رمى سؤاله فاخطفه ⚡.'
   :'<b>1.</b> ستُضاء لك 3 مربعات أمام خصمك 🏃.<br><b>2.</b> اضغط على <b>مربعين</b> 👆👆 = فخّان 🪤.<br><b>3.</b> المربع الثالث يبقى آمناً — اختر بذكاء أين تتركه!<br><b>4.</b> كل مرة يقع فيها خصمك في فخك = <b>+1</b> لك. لديك 5 ثوانٍ كل مرة.';
   $('#stage').innerHTML='<div class="card '+(role==='m'?'me':'enemy')+'"><h3 style="font-size:21px">'+(role==='m'?'🏃 دورك: الجري':(V.arena?'🪤 دوركم: نصب الفخاخ لـ'+esc(nm(V.R.mover)):'🪤 دورك: وضع الفخاخ'))+'</h3>'+
@@ -2717,10 +2720,10 @@ function updateRun(role){
   if(role==='m'){
     if(!stun){if(!s.trapsSet&&s.qRes==null)coach('q','#qbox','🧠 أجب عن السؤال: إن أصبت يُضاء لك المربع <b>الآمن بالأخضر</b> ✅');
       else if(s.safe)coach('safe',document.querySelector('#rb .c.safe'),'✅ هذا هو المربع الآمن — اضغطه لتتقدّم <b>+2</b>');
-      else if(s.trapsSet&&s.qRes==null&&TIPS.q)coach('guess','#pad','🎲 أو خمّن الآن: اضغط سهماً مباشرة. صح = <b>+1</b>، فخ = تراجع خطوة');
+      else if(s.trapsSet&&s.qRes==null&&TIPS.q)coach('guess','#pad','🎲 أو خمّن الآن: اضغط سهماً مباشرة. صح = <b>+2</b>، فخ = <b>−1</b> وتراجع خطوة');
       else if(R.streak===2)coach('wheel','#st','🎡 تخمين صحيح ثالث على التوالي = <b>عجلة الحظ</b>!');
       else if(TIPS.guess)coach('bet','#bpass','🔁 سؤال صعب؟ راهِن خصمك به وخذ سؤالاً غيره — لكن قد يقلب الرهان عليك!');}
-    var pb=$('#bpass');if(pb){var off=V.offer&&V.offer.state!=='done';pb.disabled=s.qRes!=null||s.passed||s.passesLeft<=0||off||stun;$('#pl').textContent='('+s.passesLeft+' متبقية)';}
+    var pb=$('#bpass');if(pb){var off=V.offer&&V.offer.state!=='done';var hard=s.q&&s.q.tier===3;pb.disabled=s.qRes!=null||s.passed||s.passesLeft<=0||off||stun||hard;$('#pl').textContent=hard?'(لا رهان على سؤال صعب)':'('+s.passesLeft+' متبقية)';}
     var qk=s.id+'|'+s.qRes;if(s.qRes!=null&&qk!==lastQk)sfx(s.qRes?'ok':'no');lastQk=qk;
     if(s.qRes!=null){var bs=document.querySelectorAll('#qbox .opts button');Array.prototype.forEach.call(bs,function(x,i){x.disabled=true;x.className=i===s.q.ans?'ok':'';});}
     var canGo=s.trapsSet&&!stun;
@@ -2907,7 +2910,7 @@ function dIntro(again){
   $('#dq').innerHTML='<div class="dintro"><h3>🗓️ كيف تلعب تحدّي اليوم؟</h3>'+
    '<p>🏃 أوصل بطلك إلى خط النهاية 🏁. أمامه في كل خطوة حتى 3 مربعات، <b>واحد فقط آمن</b> والباقي فخاخ 🪤.</p>'+
    '<p>🧠 أجب عن السؤال إجابةً صحيحة فيضيء لك المربع الآمن ✅ ← <b>+2</b>.</p>'+
-   '<p>🎲 أو جازف واضغط مربعاً مباشرة: إن نجوت ← <b>+1</b>.</p>'+
+   '<p>🎲 أو جازف واضغط مربعاً مباشرة: إن نجوت ← <b>+2</b>.</p>'+
    '<p>💥 الفخ يركلك صفاً للخلف ويأخذ قلباً ❤️. معك 3 قلوب فقط. 🍀 ثلاث مجازفات ناجحة متتالية = <b>+3</b>.</p>'+
    trapGuide()+'<p>⏱ لكل سؤال 25 ثانية. الفخاخ لا تتغير اليوم، فتذكّر أماكنها إن انكشفت لك.</p>'+
    '<button class="btn red" id="dgo">'+(again?'متابعة':'ابدأ التحدي')+'</button></div>';
@@ -2941,7 +2944,7 @@ function dMove(d){
     var back=trapLand(kind,from,DG.b.walls);st.pos=back;pop(TRAPS[kind].e+' −1','#ff4757');
     DG.busy=1;knockback('db',np,back,kind);setTimeout(function(){revealTraps('db',ev);},350);
   }else{
-    st.row.push(gamble?'🟨':'🟩');var gain=0;if(np[0]<st.best){gain=gamble?1:2;st.best=np[0];}
+    st.row.push(gamble?'🟨':'🟩');var gain=0;if(np[0]<st.best){gain=2;st.best=np[0];}
     if(gamble){st.streak++;sfx('gwin');flash('#2ecc71');heroMood('db','cheer');}else{st.streak=0;heroMood('db','cheer');}
     if(st.streak>=3){st.streak=0;gain+=3;setTimeout(function(){pop('🍀 +3','#ffb21e');},500);}
     st.score+=gain;if(gain)pop('+'+gain,'#2ecc71');st.pos=np;placeHero('db',np);revealTraps('db',ev);DG.busy=1;
