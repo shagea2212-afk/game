@@ -117,6 +117,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;b
 .bleft{position:sticky;bottom:0;display:block;text-align:center;font-size:12px;color:var(--mu);background:linear-gradient(transparent,#0e0f13cc 40%);padding:10px 0 3px;margin-top:-26px;pointer-events:none}
 .bleft.near{color:var(--gold);font-weight:700}
 .tier{font-size:11px;padding:1px 7px;border-radius:9px;margin-inline-start:4px;font-weight:700}.tier.t1{background:#2ecc7126;color:#5fe39a}.tier.t2{background:#ffb21e26;color:var(--gold)}.tier.t3{background:#ff475726;color:#ff7b87}
+.awayb{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);z-index:14;background:#15161c;border:2px solid;border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700;max-width:92vw;text-align:center;box-shadow:0 8px 24px #000a;animation:awin .3s}
+.awayb.off{opacity:0;transition:opacity .5s}@keyframes awin{from{transform:translate(-50%,30px);opacity:0}}
+#awaytag{display:none;position:fixed;top:0;left:0;right:0;z-index:11;background:#ff475733;color:#ffb0b6;font-size:12px;text-align:center;padding:3px}
 #mute{position:fixed;left:8px;bottom:8px;z-index:13;width:38px;height:38px;border-radius:50%;border:1px solid #ffffff33;background:#0008;color:#fff;font-size:18px;padding:0;line-height:38px}
 .dcard{background:linear-gradient(135deg,#2a1840,#1d1e24 60%);border-color:#6c4cff88}
 #bdaily{background:linear-gradient(90deg,#ff4757,#ffb21e);border:0;color:#1b0f00;font-size:19px;box-shadow:0 6px 20px #ff475755}
@@ -238,6 +241,7 @@ canvas{display:block;margin:6px auto;background:#12162a;border-radius:14px;touch
 </div>
 
 <div class="screen" id="daily"></div>
+<div id="awaytag"></div>
 <div class="screen" id="end"><div class="card" id="endc"></div></div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -1903,6 +1907,13 @@ Server.prototype.handle=function(c,m){
   if(m.t==='start'){if(isHost&&S.phase==='lobby'&&!this.lobbyMsg())this.startMatch();return;}
   if(m.t==='again'){if(isHost&&S.phase==='end'){S.phase='lobby';S.players=S.players.filter(function(p){return p.on;});S.duels=null;this.push();}return;}
   if(S.phase!=='match')return;
+  if(m.t==='away'||m.t==='back'){
+    // anti-cheat: everyone is told when a player leaves the game (e.g. to search for an answer) and when they come back
+    S.alerts=S.alerts||[];S.awayN=S.awayN||{};S.awayAt=S.awayAt||{};
+    if(m.t==='away'){if(S.awayAt[me.id])return;S.awayAt[me.id]=n;var q=!!m.q;if(q)S.awayN[me.id]=(S.awayN[me.id]||0)+1;
+      S.alerts.push({id:++this.sid,pid:me.id,k:q?'q':'idle',at:n});}
+    else{var t0=S.awayAt[me.id];if(!t0)return;delete S.awayAt[me.id];S.alerts.push({id:++this.sid,pid:me.id,k:'back',ms:n-t0,at:n});}
+    if(S.alerts.length>12)S.alerts=S.alerts.slice(-12);this.push();return;}
   var D=this.duelOf(me.id);if(!D)return;
   if(D.phase==='x'){var x=D.x;if(me.id!==x.earner&&me.id!==x.opp)return;
     if(m.t==='xlaunch'){if(x.L[me.id]!=null||typeof m.at!=='number')return;x.L[me.id]=Math.max(0,Math.min(XWIN,m.at));this.push();}
@@ -1965,7 +1976,7 @@ Server.prototype.handle=function(c,m){
   }
 };
 Server.prototype.startMatch=function(){this.sched=[];this.qn={};
-  var S=this.S;S.pts={};S.players.forEach(function(p){S.pts[p.id]=0;});S.history=[];
+  var S=this.S;S.pts={};S.players.forEach(function(p){S.pts[p.id]=0;});S.history=[];S.alerts=[];S.awayN={};S.awayAt={};
   S.ffa=S.mode==='ffa';S.snatch={};
   if(S.ffa&&S.players.length>=3){var ids0=S.players.map(function(p){return p.id;});S.all=ids0;S.A=ids0;S.B=[];S.size=ids0.length;S.team=true;S.arena=true;
     S.plan=[[ids0.slice(0,2)]];S.rotation=0;S.rotations=1;S.extra=0;S.phase='match';this.startRotation();return;}
@@ -2143,6 +2154,8 @@ Server.prototype.view=function(pid){
   v.mode=S.mode;v.pack=S.pack;v.lang=S.lang||'ar';v.turns=!!S.turns;v.ffa=!!S.ffa;v.arena=!!S.arena;
   if(S.phase==='lobby')v.lobbyMsg=this.lobbyMsg();
   if(S.phase==='match'||S.phase==='end'){v.rotation=S.rotation;v.rotations=S.rotations;v.teamTot=[this.sum(S.A),this.sum(S.B)];}
+  if(S.phase==='match'){v.alerts=S.alerts||[];v.away=S.awayAt?Object.keys(S.awayAt):[];}
+  if(S.phase==='match'||S.phase==='end')v.awayN=S.awayN||{};
   if(S.phase==='match'){
     v.duels=S.duels.map(function(D){return {turns:!!D.turns,a:D.a,b:D.b,round:D.round,rounds:D.rounds,phase:D.phase,mover:D.R.mover,row:D.R.pos[0]};});
     v.rest=S.restUntil?Math.max(0,S.restUntil-n):0;v.team=S.team;
@@ -2268,7 +2281,7 @@ var I18N={
 "🗓️ تحدّي اليوم #":"🗓️ Daily Challenge #","تحدّي اليوم #":"Daily Challenge #","اللوحة والفخاخ والأسئلة نفسها لكل الناس اليوم":"Same board, traps and questions for everyone today","🗓️ كيف تلعب تحدّي اليوم؟":"🗓️ How does the Daily Challenge work?",
 "🏃 أوصل بطلك إلى خط النهاية 🏁. أمامه في كل خطوة حتى 3 مربعات،":"🏃 Get your hero to the finish 🏁. Each step has up to 3 squares ahead,","واحد فقط آمن":"only one is safe","والباقي فخاخ 🪤.":"and the rest are traps 🪤.","🧠 أجب عن السؤال إجابةً صحيحة فيضيء لك المربع الآمن ✅ ←":"🧠 Answer correctly and the safe square lights up ✅ →","🎲 أو جازف واضغط مربعاً مباشرة: إن نجوت ←":"🎲 Or gamble and tap a square: if you survive →",
 "💥 الفخ يركلك صفاً للخلف ويأخذ قلباً ❤️. معك 3 قلوب فقط. 🍀 ثلاث مجازفات ناجحة متتالية =":"💥 A trap knocks you back and costs a heart ❤️. You only have 3 hearts. 🍀 Three lucky guesses in a row =","⏱ لكل سؤال 25 ثانية. الفخاخ لا تتغير اليوم، فتذكّر أماكنها إن انكشفت لك.":"⏱ 25 seconds per question. Traps stay put all day, so remember them once revealed.",
-"(لا رهان على سؤال صعب)":"(no betting on hard questions)","لا رهان على سؤال صعب":"no betting on hard questions","متابعة":"Continue","ابدأ التحدي":"Start the challenge","• السؤال":"• Question","✅ أحسنت! اضغط المربع":"✅ Well done! Tap the","الأخضر":"green square","❌ إجابة خاطئة — لم يبق إلا أن":"❌ Wrong answer — now you have to","تجازف":"gamble","🧠 أجب لتكشف الطريق الآمن، أو جازف الآن 🎲":"🧠 Answer to reveal the safe way, or gamble now 🎲","وخسرت قلباً":"and you lost a heart","👣 نجوت!":"👣 Safe!",
+"(لا رهان على سؤال صعب)":"(no betting on hard questions)","لا رهان على سؤال صعب":"no betting on hard questions","خرج من اللعبة أثناء السؤال — ربما يبحث عن الإجابة!":"left the game during the question — maybe searching for the answer!","خرج من اللعبة":"left the game","عاد بعد":"came back after","👁️ خارج اللعبة الآن:":"👁️ Out of the game now:","🚩 خرجوا أثناء السؤال:":"🚩 Left during a question:","متابعة":"Continue","ابدأ التحدي":"Start the challenge","• السؤال":"• Question","✅ أحسنت! اضغط المربع":"✅ Well done! Tap the","الأخضر":"green square","❌ إجابة خاطئة — لم يبق إلا أن":"❌ Wrong answer — now you have to","تجازف":"gamble","🧠 أجب لتكشف الطريق الآمن، أو جازف الآن 🎲":"🧠 Answer to reveal the safe way, or gamble now 🎲","وخسرت قلباً":"and you lost a heart","👣 نجوت!":"👣 Safe!",
 "خلف خطوط العدو 🏃 تحدّي اليوم #":"Behind Enemy Lines 🏃 Daily Challenge #","🏁 وصلت":"🏁 Made it","💀 سقطت":"💀 Fell","وصلت خلف خطوط العدو!":"You made it behind enemy lines!","سقطت في الفخاخ هذه المرة":"The traps got you this time","الوقت":"Time","لعبت":"Played","فوز":"Wins","🔥 السلسلة":"🔥 Streak","أطول سلسلة":"Best streak","📤 شارك نتيجتك":"📤 Share your result","التحدي القادم بعد":"Next challenge in","✅ نُسخت النتيجة — الصقها لأصدقائك":"✅ Result copied — paste it to your friends","انسخ النتيجة:":"Copy the result:",
 "🎉 شارك المربعات الملونة وتحدَّ أصدقاءك على اللوحة نفسها":"🎉 Share your coloured squares and challenge friends on the same board","غداً لوحة جديدة وفخاخ جديدة 🪤":"Tomorrow: a new board and new traps 🪤","أنهيته":"done","انتهى":"over","لوحة واحدة وفخاخ واحدة لكل الناس اليوم — محاولة واحدة فقط، ثم شارك نتيجتك":"One board and one set of traps for everyone today — one attempt only, then share your result","• 🔥 سلسلتك":"• 🔥 Your streak",
 "محايدة: لا شيء":"Neutral: nothing","⭐ +1 نقطة لك":"⭐ +1 point for you","✂️ −1 نقطة من خصمك":"✂️ −1 point from your rival","⬇️ تنزيل خصمك درجة":"⬇️ Push your rival down a row","👑 +1 لك و−1 لخصمك":"👑 +1 for you, −1 for your rival","خروج: −1 نقطة لك":"Out: −1 point for you","لم تعبر (0)":"Didn’t cross (0)","اصطدام (0)":"Collision (0)","المباراة جارية بالفعل":"The match has already started","الغرفة ممتلئة (12 لاعباً كحد أقصى)":"The room is full (12 players max)",
@@ -2407,7 +2420,24 @@ var TEAMN=['الأحمر','الأزرق'];
 function teamOf(pid){if(V&&V.ffa&&V.phase!=='lobby')return pid;for(var i=0;i<V.players.length;i++)if(V.players[i].id===pid)return V.players[i].team;return 0;}
 function ranking(){return V.players.slice().sort(function(a,b){return b.tot-a.tot;});}
 var MEDAL=['🥇','🥈','🥉'];
+var lastAlert=0,awaySent=false;
+function myQuestionOpen(){if(!V||V.phase!=='match'||!V.R)return false;var st=V.R.step;
+  if(V.R.mover===myPid&&st&&st.q&&st.qRes==null)return true;var O=V.offer;return !!(O&&O.state!=='done');}
+function goneAway(){if(!V||V.phase!=='match'||awaySent)return;awaySent=true;send({t:'away',q:myQuestionOpen()});}
+function cameBack(){if(!awaySent)return;awaySent=false;send({t:'back'});}
+document.addEventListener('visibilitychange',function(){if(document.hidden)goneAway();else cameBack();});
+window.addEventListener('pagehide',goneAway);window.addEventListener('blur',function(){setTimeout(function(){if(!document.hasFocus()&&document.hidden)goneAway();},300);});
+function showAlerts(){if(!V||!V.alerts)return;V.alerts.forEach(function(a){if(a.id<=lastAlert)return;lastAlert=a.id;if(a.pid===myPid)return;
+  var who=esc(nm(a.pid)),t,c;
+  if(a.k==='q'){t='⚠️ '+who+' خرج من اللعبة أثناء السؤال — ربما يبحث عن الإجابة!';c='#ff4757';sfx('no');}
+  else if(a.k==='idle'){t='📴 '+who+' خرج من اللعبة';c='#ffb21e';}
+  else{t='↩️ '+who+' عاد بعد '+Math.max(1,Math.round(a.ms/1000))+' ث';c='#5fe39a';}
+  var b=document.createElement('div');b.className='awayb';b.style.borderColor=c;b.style.bottom=(58+document.querySelectorAll('.awayb:not(.off)').length*64)+'px';b.innerHTML=t;document.body.appendChild(b);
+  setTimeout(function(){b.classList.add('off');},4200);setTimeout(function(){b.remove();},4800);});
+  var tag=$('#awaytag');if(tag){var aw=(V.away||[]).filter(function(p){return p!==myPid;});tag.style.display=aw.length?'block':'none';tag.innerHTML=aw.length?'👁️ خارج اللعبة الآن: '+aw.map(function(p){return esc(nm(p));}).join('، '):'';}}
 function render(){
+  if(V&&V.phase==='match'&&!V.alerts)V.alerts=[];
+  showAlerts();
   if(V.phase==='lobby'){stageKey='';show('lobby');renderLobby();return;}
   if(V.phase==='end'){stageKey='';show('end');renderEnd();return;}
   show('game');var ph=dph();
@@ -2833,12 +2863,14 @@ function drawX(){
     }
   }
 }
+function awayLine(){var n=V.awayN||{},ks=Object.keys(n).filter(function(k){return n[k]>0;});if(!ks.length)return '';
+  return '<p class="legend" style="text-align:center;color:#ff7b87">🚩 خرجوا أثناء السؤال: '+ks.map(function(k){return esc(nm(k))+' ×'+n[k];}).join('، ')+'</p>';}
 function renderEnd(){
   var h,mt=teamOf(myPid);
   if(V.ffa){var rk=ranking();h='<p class="win">'+(V.winner?(V.winner===myPid?'🏆 فزت بالمركز الأول!':'🏆 '+esc(nm(V.winner))+' في المركز الأول'):'🤝 تعادل في الصدارة')+'</p>'+
     '<table><tr><th>المركز</th><th>اللاعب</th><th>النقاط</th></tr>'+rk.map(function(p,i){return '<tr><td>'+(MEDAL[i]||(i+1))+'</td><td>'+esc(p.name)+(p.id===myPid?' (أنت)':'')+'</td><td><b>'+p.tot+'</b>'+((V.snatchPts||{})[p.id]?' <small>(⚡ '+(V.snatchPts[p.id]>0?'+':'')+V.snatchPts[p.id]+')</small>':'')+'</td></tr>';}).join('')+'</table>';
     h+=myPid===V.host?'<button class="btn red" id="bagain">مباراة جديدة</button>':'<p class="sub">بانتظار المضيف لبدء مباراة جديدة</p>';
-    $('#endc').innerHTML=h;if($('#bagain'))$('#bagain').onclick=function(){send({t:'again'});};return;}
+    $('#endc').innerHTML=h+awayLine();if($('#bagain'))$('#bagain').onclick=function(){send({t:'again'});};return;}
   if(V.size===1){var w=V.winTeam<0?null:(V.winTeam===0?V.A[0]:V.B[0]);
     h='<p class="win">'+(w?(w===myPid?'🏆 فزت!':'🏆 '+esc(nm(w))+' يفوز'):'🤝 تعادل')+'</p>';}
   else h='<p class="win">'+(V.winTeam<0?'🤝 تعادل':(V.winTeam===mt?'🏆 فاز فريقك!':'🏆 فاز الفريق '+TEAMN[V.winTeam]))+'</p><p class="win" style="font-size:17px">الأحمر '+V.teamTot[0]+' نقطة — الأزرق '+V.teamTot[1]+' نقطة</p>';
@@ -2847,7 +2879,7 @@ function renderEnd(){
   if(V.arena)h+='<p class="legend">'+V.history.map(function(x){var o=(x.others||[]).filter(function(p){return x.rp&&x.rp[p];}).map(function(p){return esc(nm(p))+' <bdi>+'+x.rp[p]+'</bdi>';}).join('، ');return '🏃 '+esc(nm(x.mover))+' <bdi>'+(x.mp>=0?'+':'')+x.mp+'</bdi>'+(x.done?' 🏁':'')+(o?' • 🪤 '+o:'');}).join('<br>')+'</p>';
   else h+='<p class="legend">'+V.history.map(function(x){return (V.rotations>1?'الدورة '+(x.rot+1)+': ':'')+'🏃 '+esc(nm(x.mover))+' <bdi>+'+x.mp+'</bdi>'+(x.done?' (وصل 🏁)':' (لم يصل)')+' • 🪤 '+esc(nm(x.setter))+' <bdi>+'+x.sp+'</bdi>';}).join('<br>')+'</p>';
   h+=myPid===V.host?'<button class="btn red" id="bagain">مباراة جديدة</button>':'<p class="sub">بانتظار المضيف لبدء مباراة جديدة</p>';
-  $('#endc').innerHTML=h;if($('#bagain'))$('#bagain').onclick=function(){send({t:'again'});};
+  $('#endc').innerHTML=h+awayLine();if($('#bagain'))$('#bagain').onclick=function(){send({t:'again'});};
 }
 function loop(){
   var ph=dph();if(V&&V.R&&(ph==='run'||ph==='ready')){
